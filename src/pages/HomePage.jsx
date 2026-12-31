@@ -288,8 +288,8 @@ export default function HomePage() {
             <h3 className="font-extrabold text-base text-[#230051]">A note from our Portland workshop</h3>
             <p className="text-xs sm:text-sm text-[#4a5454] leading-relaxed">
               Every piece is handmade by our studio artisans, so orders are stitched first-come, first-served. Questions? We answer fast —{' '}
-              <a href="mailto:hello@threadandkeepsake.com" className="text-[#417746] font-bold underline">
-                hello@threadandkeepsake.com
+              <a href="mailto:studio@cottoncraftportland.com" className="text-[#417746] font-bold underline">
+                studio@cottoncraftportland.com
               </a>
             </p>
           </div>
