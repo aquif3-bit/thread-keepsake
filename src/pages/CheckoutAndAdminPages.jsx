@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { Lock, ExternalLink, CheckCircle2, Plus, Trash2, Save, RotateCcw, Eye, EyeOff, Check, Copy } from 'lucide-react';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { Lock, CheckCircle2, Plus, Trash2, Save, RotateCcw, Eye, EyeOff, Check, Copy, ArrowLeft } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 const IMAGE_OPTIONS = [
@@ -11,11 +11,14 @@ const IMAGE_OPTIONS = [
 ];
 
 export function CheckoutPage() {
-  const { cart, cartSubtotal, formatPrice, siteConfig, clearCart } = useStore();
+  const { cart, cartSubtotal, formatPrice, clearCart } = useStore();
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const [routedItems, setRoutedItems] = useState([]);
   const [customer, setCustomer] = useState({ fullName: '', email: '', address: '', city: '', state: '', zip: '' });
   const [done, setDone] = useState(false);
+
+  const isMinimal = searchParams.get('from') === 'wadigold';
 
   useEffect(() => {
     const itemsParam = searchParams.get('items');
@@ -45,31 +48,48 @@ export function CheckoutPage() {
       ? routedItems.reduce((sum, item) => sum + Number(item.price) * Number(item.qty || 1), 0)
       : cartSubtotal;
 
-  const paypalLink = `${siteConfig.paypalMeUrl.replace(/\/$/, '')}/${activeSubtotal.toFixed(2)}`;
+  // Map first item to its Thread & Keepsake product route for Back navigation
+  const firstItemId = activeCart[0]?.id || 'memorial-doll';
+  const slugMap = {
+    'memorial-doll': 'the-memorial-doll',
+    'dad-doll': 'the-dad-doll',
+    'grandma-doll': 'the-grandma-doll',
+    'sweet-bow-tote': 'sweet-bow-carry-me-tote',
+    'pet-moon-mobile': 'pet-moon-nursery-mobile',
+    'family-collector-set': 'family-collector-gift-set',
+  };
+  const targetProductPath = `/products/${slugMap[firstItemId] || 'the-memorial-doll'}`;
+
+  useEffect(() => {
+    if (!isMinimal) return;
+    window.history.pushState({ tkBackToProduct: true }, '', window.location.href);
+    const onPopState = () => {
+      navigate(targetProductPath, { replace: true });
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [isMinimal, navigate, targetProductPath]);
 
   if (done) {
     return (
-      <main className="py-16 bg-white">
+      <main className="py-16 bg-white min-h-[75vh] flex items-center justify-center px-4">
         <div className="container-site max-w-lg text-center space-y-5 bg-[#f4f9f3] rounded-3xl p-8 border border-gray-200">
-          <CheckCircle2 className="w-12 h-12 text-[#417746] mx-auto" />
-          <h1 className="text-3xl font-extrabold text-[#230051]">Complete with PayPal</h1>
-          <p className="text-sm text-[#4a5454]">
-            Thank you, {customer.fullName || 'friend'}! Complete your PayPal payment to{' '}
-            <strong>{siteConfig.paypalEmail}</strong> below.
+          <CheckCircle2 className="w-14 h-14 text-[#417746] mx-auto" />
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#230051]">
+            Payment Confirmed
+          </h1>
+          <p className="text-base text-[#4a5454] leading-relaxed">
+            Your payment is received and you will get the item delivered shortly.
           </p>
-          <a
-            href={paypalLink}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center justify-center gap-2 bg-[#0070ba] hover:bg-[#005ea6] text-white font-extrabold text-sm px-8 py-4 rounded-full"
-          >
-            <span>Open PayPal — {formatPrice(activeSubtotal)}</span>
-            <ExternalLink className="w-4 h-4" />
-          </a>
-          <div>
-            <Link to="/" className="text-xs font-bold text-[#417746] underline">
-              Back to Thread &amp; Keepsake
-            </Link>
+          <div className="pt-2">
+            <button
+              type="button"
+              onClick={() => navigate(targetProductPath)}
+              className="inline-flex items-center gap-2 bg-[#417746] hover:bg-[#356239] text-white font-extrabold text-sm px-6 py-3 rounded-full cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>Back to Item</span>
+            </button>
           </div>
         </div>
       </main>
@@ -77,12 +97,21 @@ export function CheckoutPage() {
   }
 
   return (
-    <main className="py-12 bg-white">
-      <div className="container-site max-w-5xl space-y-8">
-        <div>
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#417746]">Secure US Checkout</span>
-          <h1 className="text-3xl font-extrabold text-[#230051]">PayPal Checkout</h1>
-          <p className="text-sm text-[#6e7a7a]">PayPal Only Accepted · Dispatched from Portland, Oregon</p>
+    <main className="py-12 bg-white min-h-screen">
+      <div className="container-site max-w-4xl space-y-8">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-extrabold text-[#230051]">Checkout</h1>
+            <p className="text-sm text-[#6e7a7a]">PayPal Only Accepted · Protected US Checkout</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate(targetProductPath)}
+            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#417746] hover:underline cursor-pointer"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </button>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
@@ -94,7 +123,7 @@ export function CheckoutPage() {
             }}
             className="lg:col-span-7 bg-[#f4f9f3] rounded-3xl p-6 sm:p-8 space-y-4 border border-gray-200"
           >
-            <h2 className="text-xl font-extrabold text-[#230051]">US Shipping Details</h2>
+            <h2 className="text-xl font-extrabold text-[#230051]">Shipping Details</h2>
             <input
               type="text"
               required
@@ -153,7 +182,7 @@ export function CheckoutPage() {
               </div>
               <button
                 type="submit"
-                disabled={activeCart.length === 0}
+                disabled={activeCart.length === 0 && !isMinimal}
                 className="w-full bg-[#0070ba] hover:bg-[#005ea6] disabled:opacity-40 text-white font-extrabold text-sm py-4 rounded-full cursor-pointer"
               >
                 Pay with PayPal — {formatPrice(activeSubtotal)}
@@ -162,8 +191,19 @@ export function CheckoutPage() {
           </form>
 
           <aside className="lg:col-span-5 bg-[#fdfdfb] border border-gray-200 rounded-3xl p-6 space-y-4">
-            <h2 className="text-xl font-extrabold text-[#230051]">Order Summary</h2>
-            {activeCart.length === 0 ? (
+            <h2 className="text-xl font-extrabold text-[#230051]">Payment Summary</h2>
+            {isMinimal ? (
+              <div className="space-y-3 text-sm">
+                <div className="flex justify-between text-[#6e7a7a]">
+                  <span>Shipping</span>
+                  <span className="font-bold text-[#417746]">Free</span>
+                </div>
+                <div className="pt-3 border-t border-gray-200 flex justify-between font-extrabold text-lg text-[#230051]">
+                  <span>Total</span>
+                  <span>{formatPrice(activeSubtotal)}</span>
+                </div>
+              </div>
+            ) : activeCart.length === 0 ? (
               <p className="text-sm text-[#6e7a7a]">Your cart is empty.</p>
             ) : (
               <div className="space-y-3">
