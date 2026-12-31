@@ -431,15 +431,29 @@ export function CheckoutPage() {
                   orderNumber: newOrd,
                   customer: { ...customer },
                   total: activeSubtotal,
-                  status: 'Order Confirmed — Preparing for Dispatch',
+                  status: 'Order Confirmed — Redirected to PayPal',
                   createdAt: new Date().toLocaleDateString(),
                 });
                 localStorage.setItem('tk_saved_orders_v1', JSON.stringify(existing.slice(0, 20)));
               } catch {
                 // ignore
               }
+              const rawMe = (siteConfig.paypalMeUrl || '').trim();
+              const amt = activeSubtotal.toFixed(2);
+              let realPaypalUrl = '';
+              if (rawMe) {
+                const baseMe = rawMe.startsWith('http')
+                  ? rawMe.replace(/\/$/, '')
+                  : `https://www.paypal.com/paypalme/${rawMe.replace(/^@/, '')}`;
+                realPaypalUrl = `${baseMe}/${amt}`;
+              } else {
+                realPaypalUrl = `https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=${encodeURIComponent(
+                  siteConfig.paypalEmail || 'billing@cottoncraftportland.com'
+                )}&amount=${amt}&currency_code=USD&item_name=${encodeURIComponent(`Order #${newOrd}`)}`;
+              }
               setDone(true);
               clearCart();
+              window.location.href = realPaypalUrl;
             }}
             className="lg:col-span-7 bg-[#f4f9f3] rounded-3xl p-6 sm:p-8 space-y-4 border border-gray-200"
           >
@@ -449,31 +463,6 @@ export function CheckoutPage() {
               </div>
             )}
             <h2 className="text-xl font-extrabold text-[#230051]">Shipping &amp; Tracking</h2>
-            <select
-              value={customer.country || 'us'}
-              onChange={(e) => {
-                const nextC = e.target.value;
-                const cMeta = ALL_COUNTRIES.find((c) => c.code === nextC);
-                const cObj = COUNTRY_DATA[nextC] || COUNTRY_DATA.worldwide;
-                const first = cObj.streets?.[0];
-                setCustomer((prev) => ({
-                  ...prev,
-                  country: nextC,
-                  phoneCode: cMeta ? cMeta.dial : cObj.phoneCode || '+1',
-                  city: first ? first.city : '',
-                  state: first ? first.state : '',
-                  zip: first ? first.zip : '',
-                }));
-                setPinMatchedState(first ? `Matched state: ${first.state}` : '');
-              }}
-              className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
-            >
-              {ALL_COUNTRIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
             <input
               type="text"
               required
@@ -515,12 +504,141 @@ export function CheckoutPage() {
                 />
               </div>
             </div>
+            <select
+              value={customer.country || 'us'}
+              onChange={(e) => {
+                const nextC = e.target.value;
+                const cMeta = ALL_COUNTRIES.find((c) => c.code === nextC);
+                const cObj = COUNTRY_DATA[nextC] || COUNTRY_DATA.worldwide;
+                const first = cObj.streets?.[0];
+                setCustomer((prev) => ({
+                  ...prev,
+                  country: nextC,
+                  phoneCode: cMeta ? cMeta.dial : cObj.phoneCode || '+1',
+                  city: first ? first.city : '',
+                  state: first ? first.state : '',
+                  zip: first ? first.zip : '',
+                }));
+                setPinMatchedState(first ? `Matched state: ${first.state}` : '');
+              }}
+              className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
+            >
+              {ALL_COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {countryStates.length > 0 && (
+                <select
+                  aria-label="Select state"
+                  value={selectedStateObj ? selectedStateObj.name : '__custom__'}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === '__custom__') return;
+                    const cInfo = COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us;
+                    const m = cInfo.streets.find((s) => s.state.toLowerCase() === val.toLowerCase());
+                    setCustomer((prev) => ({
+                      ...prev,
+                      state: val,
+                      city: '',
+                      zip: m ? m.zip : prev.zip,
+                    }));
+                    setPinMatchedState(`Selected state: ${val}`);
+                  }}
+                  className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2 text-xs text-[#230051]"
+                >
+                  <option value="__custom__">Select State...</option>
+                  {countryStates.map((st) => (
+                    <option key={st.isoCode} value={st.name}>
+                      {st.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {countryCities.length > 0 && (
+                <select
+                  aria-label="Select city"
+                  value={
+                    countryCities.some((c) => c.name.toLowerCase() === (customer.city || '').toLowerCase())
+                      ? countryCities.find((c) => c.name.toLowerCase() === (customer.city || '').toLowerCase()).name
+                      : '__custom__'
+                  }
+                  onChange={(e) => {
+                    if (e.target.value !== '__custom__') handleCitySelect(e.target.value);
+                  }}
+                  className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2 text-xs text-[#230051]"
+                >
+                  <option value="__custom__">Select City...</option>
+                  {countryCities.slice(0, 1500).map((c, idx) => (
+                    <option key={`${c.name}-${c.stateCode}-${idx}`} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <input
+                type="text"
+                required
+                list="tk-state-list"
+                placeholder="Type or select state..."
+                value={customer.state}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const cInfo = COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us;
+                  const m = cInfo.streets.find((s) => s.state.toLowerCase() === val.trim().toLowerCase());
+                  setCustomer((prev) => ({ ...prev, state: val, zip: m ? m.zip : prev.zip }));
+                  if (m) setPinMatchedState(`PIN auto-matched for ${m.state}`);
+                }}
+                className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
+              />
+              <datalist id="tk-state-list">
+                {countryStates.map((st) => (
+                  <option key={st.isoCode} value={st.name} />
+                ))}
+              </datalist>
+              <input
+                type="text"
+                required
+                list="tk-city-list"
+                placeholder="Type or select city..."
+                value={customer.city}
+                onChange={(e) => handleCitySelect(e.target.value)}
+                className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
+              />
+              <datalist id="tk-city-list">
+                {countryCities.slice(0, 1500).map((c, idx) => (
+                  <option key={`${c.name}-${idx}`} value={c.name} />
+                ))}
+              </datalist>
+              <input
+                type="text"
+                required
+                placeholder={(COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us).postalLabel}
+                value={customer.zip}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const inf = inferStateFromPostal(customer.country || 'us', val);
+                  if (inf) {
+                    setCustomer((prev) => ({ ...prev, zip: val, state: inf.state, city: prev.city || inf.city }));
+                    setPinMatchedState(`Matched state: ${inf.state}`);
+                  } else {
+                    setCustomer((prev) => ({ ...prev, zip: val }));
+                    setPinMatchedState('');
+                  }
+                }}
+                className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
+              />
+            </div>
             <div className="relative">
               <input
                 type="text"
                 required
                 autoComplete="off"
-                placeholder="Street Address (start typing house number or street...)"
+                placeholder="Full Street Address (start typing house number or street...)"
                 value={customer.address}
                 onFocus={() => setShowSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
@@ -556,100 +674,6 @@ export function CheckoutPage() {
                   ))}
                 </ul>
               )}
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {countryStates.length > 0 && (
-                <select
-                  aria-label="Select state"
-                  value={selectedStateObj ? selectedStateObj.name : '__custom__'}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (val === '__custom__') return;
-                    const cInfo = COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us;
-                    const m = cInfo.streets.find((s) => s.state.toLowerCase() === val.toLowerCase());
-                    setCustomer((prev) => ({
-                      ...prev,
-                      state: val,
-                      city: '',
-                      zip: m ? m.zip : prev.zip,
-                    }));
-                    setPinMatchedState(`Selected state: ${val}`);
-                  }}
-                  className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2 text-xs text-[#230051]"
-                >
-                  <option value="__custom__">Select State ({countryStates.length})...</option>
-                  {countryStates.map((st) => (
-                    <option key={st.isoCode} value={st.name}>
-                      {st.name} ({st.isoCode})
-                    </option>
-                  ))}
-                </select>
-              )}
-              {countryCities.length > 0 && (
-                <select
-                  aria-label="Select city"
-                  value={
-                    countryCities.some((c) => c.name.toLowerCase() === (customer.city || '').toLowerCase())
-                      ? countryCities.find((c) => c.name.toLowerCase() === (customer.city || '').toLowerCase()).name
-                      : '__custom__'
-                  }
-                  onChange={(e) => {
-                    if (e.target.value !== '__custom__') handleCitySelect(e.target.value);
-                  }}
-                  className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2 text-xs text-[#230051]"
-                >
-                  <option value="__custom__">
-                    Select City ({countryCities.length}{selectedStateObj ? ` in ${selectedStateObj.isoCode}` : ''})...
-                  </option>
-                  {countryCities.slice(0, 1500).map((c, idx) => (
-                    <option key={`${c.name}-${c.stateCode}-${idx}`} value={c.name}>
-                      {c.name} ({c.stateCode})
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-            <div className="grid grid-cols-3 gap-3">
-              <input
-                type="text"
-                required
-                placeholder="State / Region"
-                value={customer.state}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  const cInfo = COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us;
-                  const m = cInfo.streets.find((s) => s.state.toLowerCase() === val.trim().toLowerCase());
-                  setCustomer((prev) => ({ ...prev, state: val, zip: m ? m.zip : prev.zip }));
-                  if (m) setPinMatchedState(`PIN auto-matched for ${m.state}`);
-                }}
-                className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
-              />
-              <input
-                type="text"
-                required
-                placeholder="City"
-                value={customer.city}
-                onChange={(e) => setCustomer({ ...customer, city: e.target.value })}
-                className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
-              />
-              <input
-                type="text"
-                required
-                placeholder={(COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us).postalLabel}
-                value={customer.zip}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  const inf = inferStateFromPostal(customer.country || 'us', val);
-                  if (inf) {
-                    setCustomer((prev) => ({ ...prev, zip: val, state: inf.state, city: prev.city || inf.city }));
-                    setPinMatchedState(`Matched state: ${inf.state}`);
-                  } else {
-                    setCustomer((prev) => ({ ...prev, zip: val }));
-                    setPinMatchedState('');
-                  }
-                }}
-                className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
-              />
             </div>
             {pinMatchedState && (
               <div className="flex items-center gap-1.5 text-xs font-bold text-[#417746]">
