@@ -286,7 +286,9 @@ export function AdminPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (username === 'admin' && password === 'password') {
+              const expectedUser = siteConfig.adminUsername || 'admin';
+              const expectedPass = siteConfig.adminPassword || 'password';
+              if (username === expectedUser && password === expectedPass) {
                 setAuthed(true);
                 setDraft(JSON.parse(JSON.stringify(siteConfig)));
               } else {
@@ -357,6 +359,31 @@ export function AdminPage() {
             </button>
           </div>
         </div>
+
+        {/* Admin Credentials */}
+        <section className="bg-white rounded-3xl p-6 border border-gray-200 space-y-3">
+          <h2 className="text-xl font-extrabold text-[#230051]">Admin Login Credentials</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-[#6e7a7a] mb-1">Admin Username</label>
+              <input
+                type="text"
+                value={draft.adminUsername || 'admin'}
+                onChange={(e) => setDraft({ ...draft, adminUsername: e.target.value })}
+                className="w-full border border-gray-200 rounded-xl px-3.5 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-[#6e7a7a] mb-1">Admin Password</label>
+              <input
+                type="text"
+                value={draft.adminPassword || 'password'}
+                onChange={(e) => setDraft({ ...draft, adminPassword: e.target.value })}
+                className="w-full border border-gray-200 rounded-xl px-3.5 py-2 text-sm"
+              />
+            </div>
+          </div>
+        </section>
 
         {/* PayPal Account Settings */}
         <section className="bg-white rounded-3xl p-6 border border-gray-200 space-y-3">
