@@ -12,6 +12,8 @@ const DEFAULT_CONFIG = {
   paypalEmail: 'payments@threadandkeepsake.com',
   paypalMeUrl: 'https://www.paypal.com/paypalme/threadandkeepsake',
   shortLinkSlug: 'tk-gift',
+  adminUsername: 'admin',
+  adminPassword: 'password',
 };
 
 function loadConfig() {
@@ -25,6 +27,8 @@ function loadConfig() {
       paypalEmail: parsed.paypalEmail || DEFAULT_CONFIG.paypalEmail,
       paypalMeUrl: parsed.paypalMeUrl || DEFAULT_CONFIG.paypalMeUrl,
       shortLinkSlug: parsed.shortLinkSlug || DEFAULT_CONFIG.shortLinkSlug,
+      adminUsername: parsed.adminUsername || DEFAULT_CONFIG.adminUsername,
+      adminPassword: parsed.adminPassword || DEFAULT_CONFIG.adminPassword,
     };
   } catch {
     return DEFAULT_CONFIG;
