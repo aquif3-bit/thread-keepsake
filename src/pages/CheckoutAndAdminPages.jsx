@@ -970,6 +970,27 @@ export function AdminPage() {
           </div>
         </div>
 
+        {/* Website Power / Online Status */}
+        <section className="bg-white rounded-3xl p-6 border border-gray-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-extrabold text-[#230051]">Website Online Status</h2>
+            <p className="text-xs text-[#6e7a7a]">
+              Turn OFF to block all public access with a &ldquo;This site can&rsquo;t be reached&rdquo; error. <code>/admin</code> stays accessible.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setDraft({ ...draft, siteEnabled: draft.siteEnabled === false ? true : false })}
+            className={`px-5 py-2.5 rounded-full text-xs font-extrabold cursor-pointer shrink-0 ${
+              draft.siteEnabled !== false
+                ? 'bg-[#c1eac4] text-[#2f5a34]'
+                : 'bg-red-600 text-white'
+            }`}
+          >
+            {draft.siteEnabled !== false ? 'Website is ON (Live)' : 'Website is OFF (Blocked)'}
+          </button>
+        </section>
+
         {/* Admin Credentials */}
         <section className="bg-white rounded-3xl p-6 border border-gray-200 space-y-3">
           <h2 className="text-xl font-extrabold text-[#230051]">Admin Login Credentials</h2>
