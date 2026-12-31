@@ -53,11 +53,11 @@ export default function Header() {
 
         {/* Right Utility Icons */}
         <div className="flex items-center justify-end gap-3 text-xs font-bold text-[#230051]">
-          <span className="hidden md:inline-block px-2.5 py-1 rounded-full bg-[#eef6ee] text-[#417746]">
-            United States (USD $)
-          </span>
-          <Link to="/admin" className="p-2 hover:text-[#417746]" aria-label="Account / Admin">
-            <User className="w-5 h-5" />
+          <Link
+            to="/track-order"
+            className="px-3.5 py-1.5 rounded-full bg-[#eef6ee] hover:bg-[#c1eac4] text-[#2f5a34] font-extrabold transition-colors"
+          >
+            Track Order
           </Link>
           <button
             type="button"
