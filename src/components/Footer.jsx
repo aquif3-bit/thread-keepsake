@@ -48,8 +48,8 @@ export default function Footer() {
         <div className="space-y-2.5">
           <h4 className="text-lg font-extrabold text-white">Thread &amp; Keepsake™</h4>
           <p className="text-white/80">Handmade crochet keepsakes, stitched from your photos.</p>
-          <p className="text-white/80">Portland, Oregon · (800) 555-0148</p>
-          <p className="text-white/80">Email: hello@threadandkeepsake.com</p>
+          <p className="text-white/80">Portland, Oregon · (503) 741-9264</p>
+          <p className="text-white/80">Email: studio@cottoncraftportland.com</p>
         </div>
 
         <div className="space-y-2">
