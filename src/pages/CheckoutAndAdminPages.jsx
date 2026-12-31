@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Lock, CheckCircle2, Plus, Trash2, Save, RotateCcw, Eye, EyeOff, Check, Copy, ArrowLeft, MapPin } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { ALL_COUNTRIES } from '../data/countries';
 
 const COUNTRY_DATA = {
   us: {
@@ -410,12 +411,13 @@ export function CheckoutPage() {
               value={customer.country || 'us'}
               onChange={(e) => {
                 const nextC = e.target.value;
+                const cMeta = ALL_COUNTRIES.find((c) => c.code === nextC);
                 const cObj = COUNTRY_DATA[nextC] || COUNTRY_DATA.worldwide;
                 const first = cObj.streets?.[0];
                 setCustomer((prev) => ({
                   ...prev,
                   country: nextC,
-                  phoneCode: cObj.phoneCode || prev.phoneCode || '+1',
+                  phoneCode: cMeta ? cMeta.dial : cObj.phoneCode || '+1',
                   city: first ? first.city : '',
                   state: first ? first.state : '',
                   zip: first ? first.zip : '',
@@ -424,9 +426,9 @@ export function CheckoutPage() {
               }}
               className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
             >
-              {Object.entries(COUNTRY_DATA).map(([code, info]) => (
-                <option key={code} value={code}>
-                  {info.name}
+              {ALL_COUNTRIES.map((c) => (
+                <option key={c.code} value={c.code}>
+                  {c.name}
                 </option>
               ))}
             </select>
@@ -453,11 +455,11 @@ export function CheckoutPage() {
                   aria-label="Country calling code"
                   value={customer.phoneCode || '+1'}
                   onChange={(e) => setCustomer({ ...customer, phoneCode: e.target.value })}
-                  className="bg-white border border-gray-200 rounded-xl px-2 py-2.5 text-xs shrink-0"
+                  className="bg-white border border-gray-200 rounded-xl px-2 py-2.5 text-xs shrink-0 max-w-[140px]"
                 >
-                  {PHONE_CODES.map((pc) => (
-                    <option key={`${pc.code}-${pc.label}`} value={pc.code}>
-                      {pc.label}
+                  {ALL_COUNTRIES.map((c) => (
+                    <option key={`${c.code}-${c.dial}`} value={c.dial}>
+                      {c.code.toUpperCase()} ({c.dial})
                     </option>
                   ))}
                 </select>
