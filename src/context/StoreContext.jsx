@@ -9,8 +9,8 @@ const SYNC_CHANNEL = 'thread_keepsake_sync';
 const DEFAULT_CONFIG = {
   navLinks: NAV_LINKS,
   products: PRODUCTS,
-  paypalEmail: 'payments@threadandkeepsake.com',
-  paypalMeUrl: 'https://www.paypal.com/paypalme/threadandkeepsake',
+  paypalEmail: 'billing@cottoncraftportland.com',
+  paypalMeUrl: 'https://www.paypal.com/paypalme/cottoncraftportland',
   shortLinkSlug: 'tk-gift',
   adminUsername: 'admin',
   adminPassword: 'password',
