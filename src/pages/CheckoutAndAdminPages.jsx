@@ -513,6 +513,44 @@ export function CheckoutPage() {
                 </ul>
               )}
             </div>
+            {(COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us).streets.length > 0 && (
+              <select
+                aria-label="Select city"
+                value={
+                  (COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us).streets.some(
+                    (s) => s.city.toLowerCase() === (customer.city || '').toLowerCase()
+                  )
+                    ? (COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us).streets.find(
+                        (s) => s.city.toLowerCase() === (customer.city || '').toLowerCase()
+                      ).city
+                    : '__custom__'
+                }
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === '__custom__') return;
+                  const match = (COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us).streets.find(
+                    (s) => s.city === val
+                  );
+                  if (match) {
+                    setCustomer((prev) => ({
+                      ...prev,
+                      city: match.city,
+                      state: match.state,
+                      zip: match.zip,
+                    }));
+                    setPinMatchedState(`Matched state: ${match.state}`);
+                  }
+                }}
+                className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2 text-xs text-[#230051]"
+              >
+                <option value="__custom__">Select a city (or type below)</option>
+                {(COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us).streets.map((s) => (
+                  <option key={s.city} value={s.city}>
+                    {s.city} ({s.state})
+                  </option>
+                ))}
+              </select>
+            )}
             <div className="grid grid-cols-3 gap-3">
               <input
                 type="text"
