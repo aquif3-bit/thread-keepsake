@@ -25,7 +25,7 @@ export default function HomePage() {
             </h1>
 
             <p className="text-base sm:text-lg text-[#4a5454] leading-relaxed max-w-xl">
-              Send one photo. Our artisans stitch a keepsake you can hold — and nothing ships from our Portland, OR studio until you approve the preview.
+              Send one photo. Our artisans stitch a keepsake you can hold — and nothing ships directly from Yemen until you approve the preview.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -268,7 +268,7 @@ export default function HomePage() {
             <h2 className="text-2xl sm:text-3xl font-extrabold text-[#230051] text-center">Why choose us?</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
               {[
-                { icon: Globe, title: 'Tracked US & Global Delivery', desc: 'Dispatched from Portland, OR with full tracking.' },
+                { icon: Globe, title: 'Direct International Delivery', desc: 'Shipped directly from Yemen with full tracking.' },
                 { icon: RefreshCw, title: 'Unlimited Revisions', desc: 'Preview your keepsake and request edits until it is right.' },
                 { icon: Headphones, title: 'Top US Support', desc: 'Our Oregon team replies 24/7 over email and chat.' },
                 { icon: Heart, title: '100,000+ Customers', desc: 'Hundreds of thousands of keepsakes gifted — and counting.' },
