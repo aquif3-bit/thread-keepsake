@@ -11,10 +11,12 @@ const IMAGE_OPTIONS = [
 ];
 
 export function CheckoutPage() {
-  const { cart, cartSubtotal, formatPrice, clearCart } = useStore();
+  const { cart, cartSubtotal, formatPrice, siteConfig, clearCart } = useStore();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [routedItems, setRoutedItems] = useState([]);
+  const [purchasedSummary, setPurchasedSummary] = useState([]);
+  const [purchasedTotal, setPurchasedTotal] = useState(0);
   const [customer, setCustomer] = useState({ fullName: '', email: '', address: '', city: '', state: '', zip: '' });
   const [done, setDone] = useState(false);
 
@@ -71,6 +73,7 @@ export function CheckoutPage() {
   }, [isMinimal, navigate, targetProductPath]);
 
   if (done) {
+    const paypalLink = `${siteConfig.paypalMeUrl.replace(/\/$/, '')}/${purchasedTotal.toFixed(2)}`;
     return (
       <main className="py-16 bg-white min-h-[75vh] flex items-center justify-center px-4">
         <div className="container-site max-w-lg text-center space-y-5 bg-[#f4f9f3] rounded-3xl p-8 border border-gray-200">
@@ -81,6 +84,29 @@ export function CheckoutPage() {
           <p className="text-base text-[#4a5454] leading-relaxed">
             Your payment is received and you will get the item delivered shortly.
           </p>
+          {!isMinimal && purchasedSummary.length > 0 && (
+            <div className="bg-white rounded-2xl p-4 border border-gray-200 text-left space-y-2.5 text-sm">
+              <div className="font-extrabold text-[#230051]">Order Receipt · PayPal ({siteConfig.paypalEmail})</div>
+              {purchasedSummary.map((item, i) => (
+                <div key={i} className="flex justify-between text-[#4a5454]">
+                  <span>{item.name} ({item.variantLabel}) × {item.qty}</span>
+                  <span className="font-bold text-[#230051]">{formatPrice(item.price * item.qty)}</span>
+                </div>
+              ))}
+              <div className="pt-2 border-t border-gray-100 flex justify-between font-extrabold text-[#230051]">
+                <span>Total Paid</span>
+                <span>{formatPrice(purchasedTotal)}</span>
+              </div>
+              <a
+                href={paypalLink}
+                target="_blank"
+                rel="noreferrer"
+                className="block text-center mt-2 bg-[#0070ba] hover:bg-[#005ea6] text-white font-extrabold text-xs py-2.5 rounded-full"
+              >
+                Open PayPal Receipt / Checkout ({formatPrice(purchasedTotal)})
+              </a>
+            </div>
+          )}
           <div className="pt-2">
             <button
               type="button"
@@ -118,6 +144,8 @@ export function CheckoutPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              setPurchasedSummary(activeCart);
+              setPurchasedTotal(activeSubtotal);
               setDone(true);
               clearCart();
             }}
@@ -329,6 +357,31 @@ export function AdminPage() {
             </button>
           </div>
         </div>
+
+        {/* PayPal Account Settings */}
+        <section className="bg-white rounded-3xl p-6 border border-gray-200 space-y-3">
+          <h2 className="text-xl font-extrabold text-[#230051]">PayPal Checkout Account</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-bold text-[#6e7a7a] mb-1">PayPal Business Email</label>
+              <input
+                type="email"
+                value={draft.paypalEmail || ''}
+                onChange={(e) => setDraft({ ...draft, paypalEmail: e.target.value })}
+                className="w-full border border-gray-200 rounded-xl px-3.5 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-[#6e7a7a] mb-1">PayPal.Me ID / URL</label>
+              <input
+                type="text"
+                value={draft.paypalMeUrl || ''}
+                onChange={(e) => setDraft({ ...draft, paypalMeUrl: e.target.value })}
+                className="w-full border border-gray-200 rounded-xl px-3.5 py-2 text-sm"
+              />
+            </div>
+          </div>
+        </section>
 
         {/* Short Link Card */}
         <section className="bg-white rounded-3xl p-6 border border-gray-200 space-y-3">
