@@ -3,16 +3,109 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { Lock, CheckCircle2, Plus, Trash2, Save, RotateCcw, Eye, EyeOff, Check, Copy, ArrowLeft, MapPin } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
-const US_SAMPLE_STREETS = [
-  { street: 'W Burnside St', city: 'Portland', state: 'OR', zip: '97209' },
-  { street: 'Congress Ave', city: 'Austin', state: 'TX', zip: '78701' },
-  { street: 'N Michigan Ave', city: 'Chicago', state: 'IL', zip: '60611' },
-  { street: 'Broadway', city: 'New York', state: 'NY', zip: '10012' },
-  { street: 'Market St', city: 'San Francisco', state: 'CA', zip: '94103' },
-  { street: 'Peachtree St NE', city: 'Atlanta', state: 'GA', zip: '30308' },
-  { street: 'Pike St', city: 'Seattle', state: 'WA', zip: '98101' },
-  { street: '16th St Mall', city: 'Denver', state: 'CO', zip: '80202' },
+const COUNTRY_DATA = {
+  us: {
+    name: 'United States',
+    phoneCode: '+1',
+    postalLabel: 'ZIP / PIN Code',
+    streets: [
+      { street: 'W Burnside St', city: 'Portland', state: 'OR', zip: '97209' },
+      { street: 'Congress Ave', city: 'Austin', state: 'TX', zip: '78701' },
+      { street: 'N Michigan Ave', city: 'Chicago', state: 'IL', zip: '60611' },
+      { street: 'Broadway', city: 'New York', state: 'NY', zip: '10012' },
+      { street: 'Market St', city: 'San Francisco', state: 'CA', zip: '94103' },
+      { street: 'Pike St', city: 'Seattle', state: 'WA', zip: '98101' },
+    ],
+  },
+  ca: {
+    name: 'Canada',
+    phoneCode: '+1',
+    postalLabel: 'Postal Code',
+    streets: [
+      { street: 'Yonge St', city: 'Toronto', state: 'ON', zip: 'M5B 2H1' },
+      { street: 'Robson St', city: 'Vancouver', state: 'BC', zip: 'V6B 2B8' },
+      { street: 'Rue Sainte-Catherine', city: 'Montreal', state: 'QC', zip: 'H3B 1A7' },
+    ],
+  },
+  gb: {
+    name: 'United Kingdom',
+    phoneCode: '+44',
+    postalLabel: 'Postcode',
+    streets: [
+      { street: 'Oxford St', city: 'London', state: 'Greater London', zip: 'W1D 1BS' },
+      { street: 'Deansgate', city: 'Manchester', state: 'Greater Manchester', zip: 'M3 4LQ' },
+    ],
+  },
+  au: {
+    name: 'Australia',
+    phoneCode: '+61',
+    postalLabel: 'Postcode',
+    streets: [
+      { street: 'George St', city: 'Sydney', state: 'NSW', zip: '2000' },
+      { street: 'Collins St', city: 'Melbourne', state: 'VIC', zip: '3000' },
+    ],
+  },
+  in: {
+    name: 'India',
+    phoneCode: '+91',
+    postalLabel: 'PIN Code',
+    streets: [
+      { street: 'MG Road', city: 'Bengaluru', state: 'Karnataka', zip: '560001' },
+      { street: 'Connaught Place', city: 'New Delhi', state: 'Delhi', zip: '110001' },
+      { street: 'Marine Drive', city: 'Mumbai', state: 'Maharashtra', zip: '400020' },
+    ],
+  },
+  worldwide: {
+    name: 'Other / Worldwide',
+    phoneCode: '+1',
+    postalLabel: 'Postal / PIN Code',
+    streets: [],
+  },
+};
+
+const PHONE_CODES = [
+  { code: '+1', label: 'US/CA (+1)' },
+  { code: '+44', label: 'UK (+44)' },
+  { code: '+971', label: 'UAE (+971)' },
+  { code: '+61', label: 'AU (+61)' },
+  { code: '+91', label: 'IN (+91)' },
+  { code: '+49', label: 'DE (+49)' },
+  { code: '+33', label: 'FR (+33)' },
+  { code: '+966', label: 'SA (+966)' },
 ];
+
+function inferStateFromPostal(country, postal) {
+  const c = (country || 'us').toLowerCase();
+  const p = (postal || '').trim().toUpperCase();
+  if (!p) return null;
+  if (c === 'us') {
+    const clean = p.replace(/\D/g, '');
+    if (clean.length < 3) return null;
+    const p3 = parseInt(clean.slice(0, 3), 10);
+    if (p3 >= 100 && p3 <= 149) return { state: 'NY', city: 'New York' };
+    if (p3 >= 750 && p3 <= 799) return { state: 'TX', city: 'Austin' };
+    if (p3 >= 900 && p3 <= 961) return { state: 'CA', city: 'Los Angeles' };
+    if (p3 >= 970 && p3 <= 979) return { state: 'OR', city: 'Portland' };
+    if (p3 >= 980 && p3 <= 994) return { state: 'WA', city: 'Seattle' };
+    if (p3 >= 600 && p3 <= 629) return { state: 'IL', city: 'Chicago' };
+    if (p3 >= 800 && p3 <= 816) return { state: 'CO', city: 'Denver' };
+  }
+  if (c === 'in' && /^\d{6}$/.test(p)) {
+    if (p[0] === '1') return { state: 'Delhi', city: 'New Delhi' };
+    if (p[0] === '4') return { state: 'Maharashtra', city: 'Mumbai' };
+    if (p[0] === '5') return { state: 'Karnataka', city: 'Bengaluru' };
+  }
+  if (c === 'ca' && p.length >= 1) {
+    if (p[0] === 'M') return { state: 'ON', city: 'Toronto' };
+    if (p[0] === 'V') return { state: 'BC', city: 'Vancouver' };
+    if (p[0] === 'H') return { state: 'QC', city: 'Montreal' };
+  }
+  if (c === 'au' && /^\d{4}$/.test(p)) {
+    if (p[0] === '2') return { state: 'NSW', city: 'Sydney' };
+    if (p[0] === '3') return { state: 'VIC', city: 'Melbourne' };
+  }
+  return null;
+}
 
 const IMAGE_OPTIONS = [
   { label: 'Crochet Doll', value: '/images/tk-doll.jpg' },
@@ -32,14 +125,15 @@ export function CheckoutPage() {
   const [customer, setCustomer] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('tk_last_customer_v1') || 'null');
-      if (saved && saved.fullName) return saved;
+      if (saved && saved.fullName) return { country: 'us', phoneCode: '+1', ...saved };
     } catch {
       // ignore
     }
-    return { fullName: '', email: '', phone: '', address: '', city: '', state: '', zip: '' };
+    return { country: 'us', phoneCode: '+1', fullName: '', email: '', phone: '', address: '', city: '', state: '', zip: '' };
   });
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [pinMatchedState, setPinMatchedState] = useState('');
   const timerRef = useRef(null);
   const [done, setDone] = useState(false);
   const [orderNumber, setOrderNumber] = useState('');
@@ -67,6 +161,7 @@ export function CheckoutPage() {
         // ignore invalid json
       }
       setCustomer({
+        country: searchParams.get('country') || 'us',
         fullName: searchParams.get('fullName') || '',
         email: searchParams.get('email') || '',
         phone: searchParams.get('phone') || '',
@@ -84,10 +179,12 @@ export function CheckoutPage() {
       setSuggestions([]);
       return;
     }
+    const cCode = customer.country || 'us';
+    const cInfo = COUNTRY_DATA[cCode] || COUNTRY_DATA.us;
     const numMatch = q.match(/^(\d+)\s*(.*)$/);
     const houseNum = numMatch ? numMatch[1] : '412';
     const streetPart = (numMatch ? numMatch[2] : q).toLowerCase();
-    const localMatches = US_SAMPLE_STREETS.filter(
+    const localMatches = cInfo.streets.filter(
       (s) => !streetPart || s.street.toLowerCase().includes(streetPart) || s.city.toLowerCase().includes(streetPart)
     )
       .slice(0, 4)
@@ -106,13 +203,15 @@ export function CheckoutPage() {
         state: localMatches[0].state,
         zip: localMatches[0].zip,
       }));
+      setPinMatchedState(`Matched state: ${localMatches[0].state}`);
     }
 
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(async () => {
       try {
+        const ccParam = cCode && cCode !== 'worldwide' ? `&countrycodes=${cCode}` : '';
         const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=us&limit=5&q=${encodeURIComponent(q)}`
+          `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1${ccParam}&limit=5&q=${encodeURIComponent(q)}`
         );
         if (!res.ok) return;
         const data = await res.json();
@@ -135,7 +234,7 @@ export function CheckoutPage() {
     }, 300);
 
     return () => clearTimeout(timerRef.current);
-  }, [customer.address]);
+  }, [customer.address, customer.country]);
 
   const activeCart = routedItems.length > 0 ? routedItems : cart;
   const activeSubtotal =
@@ -306,7 +405,31 @@ export function CheckoutPage() {
                 Welcome back, {cachedName}! Your last saved address is ready below.
               </div>
             )}
-            <h2 className="text-xl font-extrabold text-[#230051]">US Shipping &amp; Tracking</h2>
+            <h2 className="text-xl font-extrabold text-[#230051]">Shipping &amp; Tracking</h2>
+            <select
+              value={customer.country || 'us'}
+              onChange={(e) => {
+                const nextC = e.target.value;
+                const cObj = COUNTRY_DATA[nextC] || COUNTRY_DATA.worldwide;
+                const first = cObj.streets?.[0];
+                setCustomer((prev) => ({
+                  ...prev,
+                  country: nextC,
+                  phoneCode: cObj.phoneCode || prev.phoneCode || '+1',
+                  city: first ? first.city : '',
+                  state: first ? first.state : '',
+                  zip: first ? first.zip : '',
+                }));
+                setPinMatchedState(first ? `Matched state: ${first.state}` : '');
+              }}
+              className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
+            >
+              {Object.entries(COUNTRY_DATA).map(([code, info]) => (
+                <option key={code} value={code}>
+                  {info.name}
+                </option>
+              ))}
+            </select>
             <input
               type="text"
               required
@@ -319,26 +442,41 @@ export function CheckoutPage() {
               <input
                 type="email"
                 required
+                pattern="^[^\s@]+@[^\s@]+\.[^\s@]+$"
                 placeholder="Email (for Tracking)"
                 value={customer.email}
                 onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
                 className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
               />
-              <input
-                type="tel"
-                required
-                placeholder="Phone (for Tracking)"
-                value={customer.phone}
-                onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
-                className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
-              />
+              <div className="flex gap-1.5">
+                <select
+                  aria-label="Country calling code"
+                  value={customer.phoneCode || '+1'}
+                  onChange={(e) => setCustomer({ ...customer, phoneCode: e.target.value })}
+                  className="bg-white border border-gray-200 rounded-xl px-2 py-2.5 text-xs shrink-0"
+                >
+                  {PHONE_CODES.map((pc) => (
+                    <option key={`${pc.code}-${pc.label}`} value={pc.code}>
+                      {pc.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="tel"
+                  required
+                  placeholder="Phone (for Tracking)"
+                  value={customer.phone}
+                  onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
+                  className="w-full min-w-0 bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
+                />
+              </div>
             </div>
             <div className="relative">
               <input
                 type="text"
                 required
                 autoComplete="off"
-                placeholder="US Street Address (start typing house number or street...)"
+                placeholder="Street Address (start typing house number or street...)"
                 value={customer.address}
                 onFocus={() => setShowSuggestions(true)}
                 onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
@@ -355,13 +493,14 @@ export function CheckoutPage() {
                       <button
                         type="button"
                         onMouseDown={() => {
-                          setCustomer({
-                            ...customer,
+                          setCustomer((prev) => ({
+                            ...prev,
                             address: s.address,
                             city: s.city,
                             state: s.state,
                             zip: s.zip,
-                          });
+                          }));
+                          setPinMatchedState(`Matched state: ${s.state}`);
                           setShowSuggestions(false);
                         }}
                         className="w-full text-left px-3.5 py-2.5 text-xs text-[#230051] hover:bg-[#f4f9f3] flex items-center gap-2 cursor-pointer"
@@ -386,20 +525,42 @@ export function CheckoutPage() {
               <input
                 type="text"
                 required
-                placeholder="State"
+                placeholder="State / Region"
                 value={customer.state}
-                onChange={(e) => setCustomer({ ...customer, state: e.target.value })}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const cInfo = COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us;
+                  const m = cInfo.streets.find((s) => s.state.toLowerCase() === val.trim().toLowerCase());
+                  setCustomer((prev) => ({ ...prev, state: val, zip: m ? m.zip : prev.zip }));
+                  if (m) setPinMatchedState(`PIN auto-matched for ${m.state}`);
+                }}
                 className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
               />
               <input
                 type="text"
                 required
-                placeholder="ZIP"
+                placeholder={(COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us).postalLabel}
                 value={customer.zip}
-                onChange={(e) => setCustomer({ ...customer, zip: e.target.value })}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const inf = inferStateFromPostal(customer.country || 'us', val);
+                  if (inf) {
+                    setCustomer((prev) => ({ ...prev, zip: val, state: inf.state, city: prev.city || inf.city }));
+                    setPinMatchedState(`Matched state: ${inf.state}`);
+                  } else {
+                    setCustomer((prev) => ({ ...prev, zip: val }));
+                    setPinMatchedState('');
+                  }
+                }}
                 className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
               />
             </div>
+            {pinMatchedState && (
+              <div className="flex items-center gap-1.5 text-xs font-bold text-[#417746]">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>{pinMatchedState}</span>
+              </div>
+            )}
 
             <div className="pt-3 border-t border-gray-200 space-y-3">
               <div className="flex items-center justify-between">
