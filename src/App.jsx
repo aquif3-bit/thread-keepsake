@@ -6,7 +6,7 @@ import Header from './components/Header';
 import Footer from './components/Footer';
 import HomePage from './pages/HomePage';
 import { ShopPage, ProductDetailPage } from './pages/ShopAndDetailPages';
-import { CheckoutPage, AdminPage } from './pages/CheckoutAndAdminPages';
+import { CheckoutPage, AdminPage, TrackOrderPage } from './pages/CheckoutAndAdminPages';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -149,6 +149,7 @@ function AppShell() {
           <Route path="/ornaments" element={<ShopPage title="Custom Ornaments" />} />
           <Route path="/products/:slug" element={<ProductDetailPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/track-order" element={<TrackOrderPage />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="*" element={<HomePage />} />
         </Routes>
