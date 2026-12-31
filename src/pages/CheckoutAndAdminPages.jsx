@@ -1,7 +1,18 @@
-import React, { useState, useEffect } from 'react';
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { Lock, CheckCircle2, Plus, Trash2, Save, RotateCcw, Eye, EyeOff, Check, Copy, ArrowLeft } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams, useNavigate } from 'react-router-dom';
+import { Lock, CheckCircle2, Plus, Trash2, Save, RotateCcw, Eye, EyeOff, Check, Copy, ArrowLeft, MapPin } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+
+const US_SAMPLE_STREETS = [
+  { street: 'W Burnside St', city: 'Portland', state: 'OR', zip: '97209' },
+  { street: 'Congress Ave', city: 'Austin', state: 'TX', zip: '78701' },
+  { street: 'N Michigan Ave', city: 'Chicago', state: 'IL', zip: '60611' },
+  { street: 'Broadway', city: 'New York', state: 'NY', zip: '10012' },
+  { street: 'Market St', city: 'San Francisco', state: 'CA', zip: '94103' },
+  { street: 'Peachtree St NE', city: 'Atlanta', state: 'GA', zip: '30308' },
+  { street: 'Pike St', city: 'Seattle', state: 'WA', zip: '98101' },
+  { street: '16th St Mall', city: 'Denver', state: 'CO', zip: '80202' },
+];
 
 const IMAGE_OPTIONS = [
   { label: 'Crochet Doll', value: '/images/tk-doll.jpg' },
@@ -17,8 +28,12 @@ export function CheckoutPage() {
   const [routedItems, setRoutedItems] = useState([]);
   const [purchasedSummary, setPurchasedSummary] = useState([]);
   const [purchasedTotal, setPurchasedTotal] = useState(0);
-  const [customer, setCustomer] = useState({ fullName: '', email: '', address: '', city: '', state: '', zip: '' });
+  const [customer, setCustomer] = useState({ fullName: '', email: '', phone: '', address: '', city: '', state: '', zip: '' });
+  const [suggestions, setSuggestions] = useState([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+  const timerRef = useRef(null);
   const [done, setDone] = useState(false);
+  const [orderNumber, setOrderNumber] = useState('');
 
   const isMinimal = searchParams.get('from') === 'wadigold';
 
@@ -36,6 +51,7 @@ export function CheckoutPage() {
       setCustomer({
         fullName: searchParams.get('fullName') || '',
         email: searchParams.get('email') || '',
+        phone: searchParams.get('phone') || '',
         address: searchParams.get('address') || '',
         city: searchParams.get('city') || '',
         state: searchParams.get('state') || '',
@@ -43,6 +59,57 @@ export function CheckoutPage() {
       });
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    const q = customer.address.trim();
+    if (q.length < 2) {
+      setSuggestions([]);
+      return;
+    }
+    const numMatch = q.match(/^(\d+)\s*(.*)$/);
+    const houseNum = numMatch ? numMatch[1] : '412';
+    const streetPart = (numMatch ? numMatch[2] : q).toLowerCase();
+    const localMatches = US_SAMPLE_STREETS.filter(
+      (s) => !streetPart || s.street.toLowerCase().includes(streetPart) || s.city.toLowerCase().includes(streetPart)
+    )
+      .slice(0, 4)
+      .map((s) => ({
+        address: `${houseNum} ${s.street}`,
+        city: s.city,
+        state: s.state,
+        zip: s.zip,
+        label: `${houseNum} ${s.street}, ${s.city}, ${s.state} ${s.zip}`,
+      }));
+    setSuggestions(localMatches);
+
+    clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=us&limit=5&q=${encodeURIComponent(q)}`
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          const remote = data
+            .filter((d) => d.address)
+            .map((d) => {
+              const a = d.address;
+              const st = [a.house_number, a.road].filter(Boolean).join(' ') || d.display_name.split(',')[0];
+              const city = a.city || a.town || a.village || a.county || '';
+              const state = a.state || '';
+              const zip = a.postcode || '';
+              return { address: st, city, state, zip, label: [st, city, state, zip].filter(Boolean).join(', ') };
+            });
+          if (remote.length > 0) setSuggestions(remote);
+        }
+      } catch {
+        // keep local suggestions
+      }
+    }, 300);
+
+    return () => clearTimeout(timerRef.current);
+  }, [customer.address]);
 
   const activeCart = routedItems.length > 0 ? routedItems : cart;
   const activeSubtotal =
@@ -74,13 +141,36 @@ export function CheckoutPage() {
 
   if (done) {
     const paypalLink = `${siteConfig.paypalMeUrl.replace(/\/$/, '')}/${purchasedTotal.toFixed(2)}`;
+    const handleSaveReceipt = () => {
+      const text = [
+        `Order Number: ${orderNumber}`,
+        `Status: Payment Confirmed`,
+        `Total: ${formatPrice(purchasedTotal)}`,
+        `Email: ${customer.email}`,
+        `Phone: ${customer.phone}`,
+        `Shipping: ${customer.address}, ${customer.city}, ${customer.state} ${customer.zip}`,
+      ].join('\n');
+      const blob = new Blob([text], { type: 'text/plain' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${orderNumber}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+    };
+
     return (
       <main className="py-16 bg-white min-h-[75vh] flex items-center justify-center px-4">
         <div className="container-site max-w-lg text-center space-y-5 bg-[#f4f9f3] rounded-3xl p-8 border border-gray-200">
           <CheckCircle2 className="w-14 h-14 text-[#417746] mx-auto" />
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#230051]">
-            Payment Confirmed
-          </h1>
+          <div className="space-y-1">
+            <span className="inline-block bg-[#c1eac4] text-[#2f5a34] font-extrabold text-xs px-3 py-1 rounded-full">
+              Order #{orderNumber}
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#230051]">
+              Payment Confirmed
+            </h1>
+          </div>
           <p className="text-base text-[#4a5454] leading-relaxed">
             Your payment is received and you will get the item delivered shortly.
           </p>
@@ -107,11 +197,25 @@ export function CheckoutPage() {
               </a>
             </div>
           )}
-          <div className="pt-2">
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              onClick={handleSaveReceipt}
+              className="inline-flex items-center gap-2 border-2 border-[#417746] text-[#417746] hover:bg-[#417746] hover:text-white font-extrabold text-xs px-5 py-2.5 rounded-full cursor-pointer"
+            >
+              Save Order
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate(`/track-order?order=${orderNumber}`)}
+              className="inline-flex items-center gap-2 bg-[#230051] hover:opacity-90 text-white font-extrabold text-xs px-5 py-2.5 rounded-full cursor-pointer"
+            >
+              Track Order
+            </button>
             <button
               type="button"
               onClick={() => navigate(targetProductPath)}
-              className="inline-flex items-center gap-2 bg-[#417746] hover:bg-[#356239] text-white font-extrabold text-sm px-6 py-3 rounded-full cursor-pointer"
+              className="inline-flex items-center gap-2 bg-[#417746] hover:bg-[#356239] text-white font-extrabold text-xs px-5 py-2.5 rounded-full cursor-pointer"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>Back to Item</span>
@@ -144,14 +248,29 @@ export function CheckoutPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              const newOrd = `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
+              setOrderNumber(newOrd);
               setPurchasedSummary(activeCart);
               setPurchasedTotal(activeSubtotal);
+              try {
+                const existing = JSON.parse(localStorage.getItem('tk_saved_orders_v1') || '[]');
+                existing.unshift({
+                  orderNumber: newOrd,
+                  customer: { ...customer },
+                  total: activeSubtotal,
+                  status: 'Order Confirmed — Preparing for Dispatch',
+                  createdAt: new Date().toLocaleDateString(),
+                });
+                localStorage.setItem('tk_saved_orders_v1', JSON.stringify(existing.slice(0, 20)));
+              } catch {
+                // ignore
+              }
               setDone(true);
               clearCart();
             }}
             className="lg:col-span-7 bg-[#f4f9f3] rounded-3xl p-6 sm:p-8 space-y-4 border border-gray-200"
           >
-            <h2 className="text-xl font-extrabold text-[#230051]">Shipping Details</h2>
+            <h2 className="text-xl font-extrabold text-[#230051]">US Shipping &amp; Tracking</h2>
             <input
               type="text"
               required
@@ -160,22 +279,65 @@ export function CheckoutPage() {
               onChange={(e) => setCustomer({ ...customer, fullName: e.target.value })}
               className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
             />
-            <input
-              type="email"
-              required
-              placeholder="Email Address"
-              value={customer.email}
-              onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
-              className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
-            />
-            <input
-              type="text"
-              required
-              placeholder="Street Address"
-              value={customer.address}
-              onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
-              className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="email"
+                required
+                placeholder="Email (for Tracking)"
+                value={customer.email}
+                onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
+                className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
+              />
+              <input
+                type="tel"
+                required
+                placeholder="Phone (for Tracking)"
+                value={customer.phone}
+                onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
+                className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
+              />
+            </div>
+            <div className="relative">
+              <input
+                type="text"
+                required
+                autoComplete="off"
+                placeholder="US Street Address (start typing house number or street...)"
+                value={customer.address}
+                onFocus={() => setShowSuggestions(true)}
+                onBlur={() => setTimeout(() => setShowSuggestions(false), 180)}
+                onChange={(e) => {
+                  setCustomer({ ...customer, address: e.target.value });
+                  setShowSuggestions(true);
+                }}
+                className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
+              />
+              {showSuggestions && suggestions.length > 0 && (
+                <ul className="absolute left-0 right-0 top-full mt-1 z-30 bg-white border border-[#417746]/40 rounded-xl shadow-lg max-h-48 overflow-y-auto divide-y divide-gray-100">
+                  {suggestions.map((s, idx) => (
+                    <li key={idx}>
+                      <button
+                        type="button"
+                        onMouseDown={() => {
+                          setCustomer({
+                            ...customer,
+                            address: s.address,
+                            city: s.city,
+                            state: s.state,
+                            zip: s.zip,
+                          });
+                          setShowSuggestions(false);
+                        }}
+                        className="w-full text-left px-3.5 py-2.5 text-xs text-[#230051] hover:bg-[#f4f9f3] flex items-center gap-2 cursor-pointer"
+                      >
+                        <MapPin className="w-3.5 h-3.5 text-[#417746] shrink-0" />
+                        <span>{s.label}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
             <div className="grid grid-cols-3 gap-3">
               <input
                 type="text"
@@ -255,6 +417,137 @@ export function CheckoutPage() {
             )}
           </aside>
         </div>
+      </div>
+    </main>
+  );
+}
+
+export function TrackOrderPage() {
+  const [searchParams] = useSearchParams();
+  const [orderInput, setOrderInput] = useState(searchParams.get('order') || '');
+  const [foundOrders, setFoundOrders] = useState([]);
+  const [searched, setSearched] = useState(false);
+  const [savedNoticeId, setSavedNoticeId] = useState('');
+
+  const lookup = (query) => {
+    const clean = (query || '').trim().toLowerCase();
+    if (!clean) return;
+    setSearched(true);
+    setSavedNoticeId('');
+    try {
+      const list = JSON.parse(localStorage.getItem('tk_saved_orders_v1') || '[]');
+      const matches = list.filter(
+        (o) =>
+          o.orderNumber.toLowerCase() === clean ||
+          (o.customer?.email || '').toLowerCase() === clean
+      );
+      setFoundOrders(matches);
+    } catch {
+      setFoundOrders([]);
+    }
+  };
+
+  useEffect(() => {
+    const initial = searchParams.get('order');
+    if (initial) lookup(initial);
+  }, [searchParams]);
+
+  return (
+    <main className="py-12 bg-white min-h-[70vh]">
+      <div className="container-site max-w-2xl space-y-6">
+        <div className="text-center space-y-2">
+          <span className="text-xs font-extrabold uppercase tracking-wider text-[#417746]">Order Tracking</span>
+          <h1 className="text-3xl font-extrabold text-[#230051]">Track Your Order</h1>
+          <p className="text-sm text-[#6e7a7a]">
+            Search past orders using your <strong>Order ID</strong> (e.g. ORD-123456) or <strong>Email Address</strong>.
+          </p>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            lookup(orderInput);
+          }}
+          className="flex gap-2.5 bg-[#f4f9f3] p-4 rounded-2xl border border-gray-200"
+        >
+          <input
+            type="text"
+            required
+            value={orderInput}
+            onChange={(e) => setOrderInput(e.target.value)}
+            placeholder="Enter Order ID (ORD-XXXXXX) or Email Address"
+            className="flex-1 bg-white border border-gray-200 rounded-xl px-4 py-2.5 text-sm"
+          />
+          <button
+            type="submit"
+            className="bg-[#417746] hover:bg-[#356239] text-white font-extrabold text-xs px-6 py-2.5 rounded-full cursor-pointer"
+          >
+            Search
+          </button>
+        </form>
+
+        {searched && foundOrders.length === 0 && (
+          <div className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-2xl p-4 text-center">
+            No past orders found for <strong>{orderInput}</strong>.
+          </div>
+        )}
+
+        {foundOrders.map((ord) => (
+          <div key={ord.orderNumber} className="bg-[#fdfdfb] border border-gray-200 rounded-3xl p-6 space-y-4">
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <span className="font-extrabold text-lg text-[#230051]">Order ID: #{ord.orderNumber}</span>
+                {ord.createdAt && <span className="text-xs text-[#6e7a7a] ml-2">Placed {ord.createdAt}</span>}
+              </div>
+              <span className="bg-[#c1eac4] text-[#2f5a34] text-xs font-extrabold px-3 py-1 rounded-full">
+                {ord.status}
+              </span>
+            </div>
+            <div className="text-sm text-[#4a5454] space-y-1">
+              <div><strong>Tracking Email:</strong> {ord.customer?.email}</div>
+              <div><strong>Tracking Phone:</strong> {ord.customer?.phone}</div>
+            </div>
+            <div className="pt-3 border-t border-gray-100 space-y-2">
+              <label className="block text-xs font-extrabold text-[#230051]">Modify Delivery Address</label>
+              <input
+                type="text"
+                value={ord.customer?.address || ''}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setFoundOrders((prev) =>
+                    prev.map((item) =>
+                      item.orderNumber === ord.orderNumber
+                        ? { ...item, customer: { ...item.customer, address: val } }
+                        : item
+                    )
+                  );
+                }}
+                className="w-full border border-gray-200 rounded-xl px-3.5 py-2 text-sm"
+              />
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      const list = JSON.parse(localStorage.getItem('tk_saved_orders_v1') || '[]');
+                      const next = list.map((o) => (o.orderNumber === ord.orderNumber ? ord : o));
+                      localStorage.setItem('tk_saved_orders_v1', JSON.stringify(next));
+                      setSavedNoticeId(ord.orderNumber);
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  className="bg-[#417746] text-white text-xs font-extrabold px-4 py-2 rounded-full cursor-pointer"
+                >
+                  Save Updated Address
+                </button>
+                {savedNoticeId === ord.orderNumber && (
+                  <span className="text-xs font-bold text-[#417746]">Address updated!</span>
+                )}
+              </div>
+            </div>
+          </div>
+        ))}
       </div>
     </main>
   );
