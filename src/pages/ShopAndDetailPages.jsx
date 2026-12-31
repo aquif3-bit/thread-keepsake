@@ -16,7 +16,7 @@ export function ShopPage({ title = 'All Custom Keepsakes', filterCategory = null
         <div className="space-y-2">
           <p className="text-xs font-extrabold uppercase tracking-wider text-[#417746]">Thread &amp; Keepsake Studio</p>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-[#230051]">{title}</h1>
-          <p className="text-sm text-[#6e7a7a]">Handmade to order from your photo · Shipped directly from Yemen</p>
+          <p className="text-sm text-[#6e7a7a]">Handmade to order from your photo · Shipped from Portland, OR</p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
