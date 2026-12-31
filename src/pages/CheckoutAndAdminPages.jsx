@@ -557,36 +557,59 @@ export function CheckoutPage() {
                 </ul>
               )}
             </div>
-            {countryCities.length > 0 && (
-              <select
-                aria-label="Select city"
-                value={
-                  countryCities.some((c) => c.name.toLowerCase() === (customer.city || '').toLowerCase())
-                    ? countryCities.find((c) => c.name.toLowerCase() === (customer.city || '').toLowerCase()).name
-                    : '__custom__'
-                }
-                onChange={(e) => {
-                  if (e.target.value !== '__custom__') handleCitySelect(e.target.value);
-                }}
-                className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2 text-xs text-[#230051]"
-              >
-                <option value="__custom__">Select from all cities ({countryCities.length})...</option>
-                {countryCities.slice(0, 1500).map((c, idx) => (
-                  <option key={`${c.name}-${c.stateCode}-${idx}`} value={c.name}>
-                    {c.name} ({c.stateCode})
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {countryStates.length > 0 && (
+                <select
+                  aria-label="Select state"
+                  value={selectedStateObj ? selectedStateObj.name : '__custom__'}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === '__custom__') return;
+                    const cInfo = COUNTRY_DATA[customer.country || 'us'] || COUNTRY_DATA.us;
+                    const m = cInfo.streets.find((s) => s.state.toLowerCase() === val.toLowerCase());
+                    setCustomer((prev) => ({
+                      ...prev,
+                      state: val,
+                      city: '',
+                      zip: m ? m.zip : prev.zip,
+                    }));
+                    setPinMatchedState(`Selected state: ${val}`);
+                  }}
+                  className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2 text-xs text-[#230051]"
+                >
+                  <option value="__custom__">Select State ({countryStates.length})...</option>
+                  {countryStates.map((st) => (
+                    <option key={st.isoCode} value={st.name}>
+                      {st.name} ({st.isoCode})
+                    </option>
+                  ))}
+                </select>
+              )}
+              {countryCities.length > 0 && (
+                <select
+                  aria-label="Select city"
+                  value={
+                    countryCities.some((c) => c.name.toLowerCase() === (customer.city || '').toLowerCase())
+                      ? countryCities.find((c) => c.name.toLowerCase() === (customer.city || '').toLowerCase()).name
+                      : '__custom__'
+                  }
+                  onChange={(e) => {
+                    if (e.target.value !== '__custom__') handleCitySelect(e.target.value);
+                  }}
+                  className="w-full bg-white border border-gray-200 rounded-xl px-4 py-2 text-xs text-[#230051]"
+                >
+                  <option value="__custom__">
+                    Select City ({countryCities.length}{selectedStateObj ? ` in ${selectedStateObj.isoCode}` : ''})...
                   </option>
-                ))}
-              </select>
-            )}
+                  {countryCities.slice(0, 1500).map((c, idx) => (
+                    <option key={`${c.name}-${c.stateCode}-${idx}`} value={c.name}>
+                      {c.name} ({c.stateCode})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
             <div className="grid grid-cols-3 gap-3">
-              <input
-                type="text"
-                required
-                placeholder="City"
-                value={customer.city}
-                onChange={(e) => setCustomer({ ...customer, city: e.target.value })}
-                className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
-              />
               <input
                 type="text"
                 required
@@ -599,6 +622,14 @@ export function CheckoutPage() {
                   setCustomer((prev) => ({ ...prev, state: val, zip: m ? m.zip : prev.zip }));
                   if (m) setPinMatchedState(`PIN auto-matched for ${m.state}`);
                 }}
+                className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
+              />
+              <input
+                type="text"
+                required
+                placeholder="City"
+                value={customer.city}
+                onChange={(e) => setCustomer({ ...customer, city: e.target.value })}
                 className="bg-white border border-gray-200 rounded-xl px-3 py-2.5 text-sm"
               />
               <input
