@@ -131,10 +131,42 @@ function Drawers() {
   );
 }
 
+function SiteUnavailableError() {
+  useEffect(() => {
+    document.title = window.location.hostname || 'Site not found';
+  }, []);
+  return (
+    <div className="min-h-screen bg-[#ffffff] text-[#5f6368] flex items-center justify-center px-6 font-sans">
+      <div className="max-w-lg w-full space-y-5">
+        <div className="w-12 h-14 border-2 border-[#5f6368]/60 rounded-sm flex items-center justify-center text-2xl text-[#5f6368]">
+          !
+        </div>
+        <h1 className="text-2xl font-normal text-[#202124]">This site can&rsquo;t be reached</h1>
+        <p className="text-sm text-[#5f6368]">
+          <strong>{window.location.hostname}</strong>&rsquo;s server IP address could not be found.
+        </p>
+        <div className="text-xs text-[#5f6368] space-y-1">
+          <p>Try:</p>
+          <ul className="list-disc pl-5 space-y-0.5">
+            <li>Checking the connection</li>
+            <li>Checking the proxy, firewall, and DNS configuration</li>
+          </ul>
+        </div>
+        <p className="text-xs font-mono text-[#5f6368] pt-2">ERR_NAME_NOT_RESOLVED</p>
+      </div>
+    </div>
+  );
+}
+
 function AppShell() {
+  const { siteConfig } = useStore();
   const location = useLocation();
   const params = new URLSearchParams(location.search);
   const isMinimalCheckout = location.pathname === '/checkout' && params.get('from') === 'wadigold';
+
+  if (siteConfig.siteEnabled === false && location.pathname !== '/admin') {
+    return <SiteUnavailableError />;
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
