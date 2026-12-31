@@ -7,6 +7,7 @@ const STORAGE_KEY = 'thread_keepsake_config_v1';
 const SYNC_CHANNEL = 'thread_keepsake_sync';
 
 const DEFAULT_CONFIG = {
+  siteEnabled: true,
   navLinks: NAV_LINKS,
   products: PRODUCTS,
   paypalEmail: 'billing@cottoncraftportland.com',
@@ -22,6 +23,7 @@ function loadConfig() {
     if (!raw) return DEFAULT_CONFIG;
     const parsed = JSON.parse(raw);
     return {
+      siteEnabled: parsed.siteEnabled !== false,
       navLinks: Array.isArray(parsed.navLinks) ? parsed.navLinks : DEFAULT_CONFIG.navLinks,
       products: Array.isArray(parsed.products) ? parsed.products : DEFAULT_CONFIG.products,
       paypalEmail: parsed.paypalEmail || DEFAULT_CONFIG.paypalEmail,
