@@ -156,8 +156,8 @@ export const HOW_IT_WORKS = [
   },
   {
     step: 'STEP 04',
-    title: 'Shipped directly from Yemen',
-    desc: 'Packed by hand and sent to your door with tracked international shipping.',
+    title: 'It arrives from Portland, OR',
+    desc: 'Packed by hand and sent to your door with tracked US & global shipping.',
   },
 ];
 
@@ -202,8 +202,8 @@ export const FAQS = [
     a: 'Yes! Every order includes a high-resolution studio preview photo. You can request unlimited tweaks until it looks just right.',
   },
   {
-    q: 'Where do you ship from and how long does delivery take?',
-    a: 'Our products are shipped directly from Yemen. Because every parcel travels internationally and passes through customs clearance, delivery may take additional time — we kindly ask for your patience while your order makes its way to you.',
+    q: 'Where do you ship from and how long does US delivery take?',
+    a: 'All finished keepsakes undergo final quality inspection and ship from our Portland, Oregon studio via tracked USPS/UPS.',
   },
   {
     q: 'What payment methods are accepted?',
