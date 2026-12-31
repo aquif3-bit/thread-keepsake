@@ -28,7 +28,16 @@ export function CheckoutPage() {
   const [routedItems, setRoutedItems] = useState([]);
   const [purchasedSummary, setPurchasedSummary] = useState([]);
   const [purchasedTotal, setPurchasedTotal] = useState(0);
-  const [customer, setCustomer] = useState({ fullName: '', email: '', phone: '', address: '', city: '', state: '', zip: '' });
+  const [cachedName, setCachedName] = useState('');
+  const [customer, setCustomer] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('tk_last_customer_v1') || 'null');
+      if (saved && saved.fullName) return saved;
+    } catch {
+      // ignore
+    }
+    return { fullName: '', email: '', phone: '', address: '', city: '', state: '', zip: '' };
+  });
   const [suggestions, setSuggestions] = useState([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const timerRef = useRef(null);
@@ -36,6 +45,15 @@ export function CheckoutPage() {
   const [orderNumber, setOrderNumber] = useState('');
 
   const isMinimal = searchParams.get('from') === 'wadigold';
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('tk_last_customer_v1') || 'null');
+      if (saved && saved.fullName) setCachedName(saved.fullName);
+    } catch {
+      // ignore
+    }
+  }, []);
 
   useEffect(() => {
     const itemsParam = searchParams.get('items');
@@ -81,6 +99,14 @@ export function CheckoutPage() {
         label: `${houseNum} ${s.street}, ${s.city}, ${s.state} ${s.zip}`,
       }));
     setSuggestions(localMatches);
+    if (localMatches.length > 0 && streetPart.length >= 3) {
+      setCustomer((prev) => ({
+        ...prev,
+        city: localMatches[0].city,
+        state: localMatches[0].state,
+        zip: localMatches[0].zip,
+      }));
+    }
 
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(async () => {
@@ -248,6 +274,11 @@ export function CheckoutPage() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              try {
+                localStorage.setItem('tk_last_customer_v1', JSON.stringify(customer));
+              } catch {
+                // ignore
+              }
               const newOrd = `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
               setOrderNumber(newOrd);
               setPurchasedSummary(activeCart);
@@ -270,6 +301,11 @@ export function CheckoutPage() {
             }}
             className="lg:col-span-7 bg-[#f4f9f3] rounded-3xl p-6 sm:p-8 space-y-4 border border-gray-200"
           >
+            {cachedName && (
+              <div className="bg-[#c1eac4]/60 border border-[#417746]/30 rounded-xl px-4 py-2.5 text-sm font-bold text-[#2f5a34]">
+                Welcome back, {cachedName}! Your last saved address is ready below.
+              </div>
+            )}
             <h2 className="text-xl font-extrabold text-[#230051]">US Shipping &amp; Tracking</h2>
             <input
               type="text"
