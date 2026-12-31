@@ -131,30 +131,40 @@ function Drawers() {
   );
 }
 
+function AppShell() {
+  const location = useLocation();
+  const params = new URLSearchParams(location.search);
+  const isMinimalCheckout = location.pathname === '/checkout' && params.get('from') === 'wadigold';
+
+  return (
+    <div className="min-h-screen flex flex-col bg-white">
+      {!isMinimalCheckout && <Header />}
+      <div className="flex-1">
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/shop" element={<ShopPage />} />
+          <Route path="/nursery" element={<ShopPage title="Baby & Nursery Keepsakes" filterCategory="Nursery" />} />
+          <Route path="/pets" element={<ShopPage title="For Pet Lovers" filterCategory="Totes" />} />
+          <Route path="/gifts" element={<ShopPage title="Custom Gifts" />} />
+          <Route path="/ornaments" element={<ShopPage title="Custom Ornaments" />} />
+          <Route path="/products/:slug" element={<ProductDetailPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="*" element={<HomePage />} />
+        </Routes>
+      </div>
+      {!isMinimalCheckout && <Footer />}
+      <Drawers />
+    </div>
+  );
+}
+
 export default function App() {
   return (
     <StoreProvider>
       <BrowserRouter>
         <ScrollToTop />
-        <div className="min-h-screen flex flex-col bg-white">
-          <Header />
-          <div className="flex-1">
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/shop" element={<ShopPage />} />
-              <Route path="/nursery" element={<ShopPage title="Baby & Nursery Keepsakes" filterCategory="Nursery" />} />
-              <Route path="/pets" element={<ShopPage title="For Pet Lovers" filterCategory="Totes" />} />
-              <Route path="/gifts" element={<ShopPage title="Custom Gifts" />} />
-              <Route path="/ornaments" element={<ShopPage title="Custom Ornaments" />} />
-              <Route path="/products/:slug" element={<ProductDetailPage />} />
-              <Route path="/checkout" element={<CheckoutPage />} />
-              <Route path="/admin" element={<AdminPage />} />
-              <Route path="*" element={<HomePage />} />
-            </Routes>
-          </div>
-          <Footer />
-          <Drawers />
-        </div>
+        <AppShell />
       </BrowserRouter>
     </StoreProvider>
   );
