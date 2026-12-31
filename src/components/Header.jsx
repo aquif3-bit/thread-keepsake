@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search, User, ShoppingBag, Menu, X } from 'lucide-react';
+import { Search, ShoppingBag, Menu, X, PackageSearch } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 export default function Header() {
@@ -52,12 +52,14 @@ export default function Header() {
         </Link>
 
         {/* Right Utility Icons */}
-        <div className="flex items-center justify-end gap-3 text-xs font-bold text-[#230051]">
+        <div className="flex items-center justify-end gap-2.5 text-xs font-bold text-[#230051]">
           <Link
             to="/track-order"
-            className="px-3.5 py-1.5 rounded-full bg-[#eef6ee] hover:bg-[#c1eac4] text-[#2f5a34] font-extrabold transition-colors"
+            title="Track Order"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eef6ee] hover:bg-[#c1eac4] text-[#2f5a34] text-[11px] font-bold transition-colors whitespace-nowrap"
           >
-            Track Order
+            <PackageSearch className="w-3.5 h-3.5" />
+            <span>Track</span>
           </Link>
           <button
             type="button"
@@ -94,6 +96,13 @@ export default function Header() {
               {l.label}
             </Link>
           ))}
+          <Link
+            to="/track-order"
+            onClick={() => setMobileOpen(false)}
+            className="block py-1.5 font-bold text-[#417746]"
+          >
+            Track Order
+          </Link>
         </div>
       )}
     </header>
